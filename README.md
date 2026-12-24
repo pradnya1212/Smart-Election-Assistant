@@ -54,6 +54,9 @@ Google Gemini 2.0 Flash powered AI assistant providing election guidance with on
 ### 6. 📊 Dark Theme Admin Portal & Results
 Secure password-protected admin portal (`admin123` / `root`) featuring dark theme candidate progress bars, vote percentage fills, and **`Reset Votes`** control.
 
+### 7. ⚖️ Know Your Candidates
+Compare 2 to 4 candidates side by side at `/compare`: party, constituency, education, previous offices, declared assets, declared cases, manifesto and more. Filter by constituency, search by name or party, and print or save the comparison as a PDF. Needs the Flask backend, so it is not part of the static Netlify site.
+
 ---
 
 ## 🎯 Key Features
@@ -142,7 +145,16 @@ python app.py
 ```
 Open `http://localhost:5000` in your browser.
 
-### 5. Run Test Suite
+### 5. Add Candidate Profiles
+New databases start with three made-up sample candidates. Real profiles come from a JSON file with the same fields as `vote_ai/sample_candidates.json`:
+```bash
+flask --app app import-candidates candidates.json
+```
+- Every real candidate needs a `source_url` (for example the affidavit page) and a `verified_on` date.
+- Leave a value out when it is not known. The page then shows "Not available" and never guesses.
+- If one entry has a mistake, nothing is saved.
+
+### 6. Run Test Suite
 ```bash
 python -m pytest test_app.py
 ```
