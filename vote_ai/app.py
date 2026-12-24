@@ -1,6 +1,9 @@
+import json
 import os
 import random
 import string
+
+import click
 from flask import Flask, render_template, request, jsonify, session
 from flask_wtf.csrf import CSRFProtect
 try:
@@ -52,7 +55,10 @@ def get_postgres_db_uri():
         print(f"PostgreSQL connection check note: {e}")
         return None
 
-from models import db, Voter, Candidate, Vote, Category, Feedback
+from models import db, Voter, Candidate, CandidateProfile, Vote, Category, Feedback
+from candidate_profiles import import_profiles, list_profiles
+
+SAMPLE_CANDIDATES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sample_candidates.json")
 
 def init_database():
     env_db_url = os.getenv("DATABASE_URL")
@@ -86,6 +92,10 @@ def _seed_candidates():
             db.session.add(cat)
             
         db.session.commit()
+
+        # Made-up profiles for the made-up candidates above, marked as samples on the page.
+        with open(SAMPLE_CANDIDATES_FILE, encoding="utf-8") as file:
+            import_profiles(json.load(file))
 
 init_database()
 
@@ -451,6 +461,27 @@ def get_candidates():
     candidates = Candidate.query.all()
     return jsonify({"candidates": [c.to_dict() for c in candidates]})
 
+@app.route("/compare", methods=["GET"])
+def compare_page():
+    """Show the "Know Your Candidates" page."""
+    return render_template("compare.html")
+
+@app.route("/api/candidate-profiles", methods=["GET"])
+def get_candidate_profiles():
+    """Return the public profiles. Vote counts are left out on purpose."""
+    return jsonify({"candidates": list_profiles()})
+
+@app.cli.command("import-candidates")
+@click.argument("path", type=click.Path(exists=True, dir_okay=False))
+def import_candidates_command(path):
+    """Add or update candidate profiles from a JSON file."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            count = import_profiles(json.load(file))
+    except ValueError as error:
+        raise click.ClickException(f"Nothing was saved.\n{error}")
+    click.echo(f"Saved {count} candidate profiles.")
+
 @app.route("/vote", methods=["POST"])
 def vote():
     data = request.json or {}
@@ -565,6 +596,8 @@ def delete_category(id):
             return jsonify({"success": False, "message": "Category not found"})
         
         # Delete candidates in this category as prompted by UI confirmation
+        candidate_ids = [cand.id for cand in Candidate.query.filter_by(category=c.name)]
+        CandidateProfile.query.filter(CandidateProfile.candidate_id.in_(candidate_ids)).delete()
         Candidate.query.filter_by(category=c.name).delete()
         db.session.delete(c)
         db.session.commit()
