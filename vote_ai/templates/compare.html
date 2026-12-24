@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Know Your Candidates - CivicMate AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --text: #1e293b; --muted: #526072; --border: #cbd5e1; --card: #ffffff; --bg: #e2e8f0; --blue: #1d4ed8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; line-height: 1.5; }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.5rem; background: #1e293b; color: white; }
+    .top-bar a { color: white; }
+    main { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+    h1 { font-size: 1.6rem; }
+    h2 { margin-bottom: 0.75rem; font-size: 1.1rem; }
+    .intro, .hint { color: var(--muted); }
+    .card { margin-top: 1.25rem; padding: 1.25rem; border-radius: 12px; background: var(--card); }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    .filters label { display: grid; gap: 0.35rem; font-weight: 600; }
+    input[type="search"], select { width: 100%; padding: 0.6rem; border: 1px solid #64748b; border-radius: 6px; background: white; color: var(--text); font: inherit; font-weight: 400; }
+    .lang-select { width: auto; }
+    .candidate-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.75rem; }
+    .candidate-option { display: flex; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+    .candidate-option:has(input:checked) { border-color: var(--blue); }
+    .candidate-option:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+    .candidate-option strong, .candidate-option small { display: block; }
+    .result-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .btn { padding: 0.6rem 1rem; border: none; border-radius: 6px; background: var(--blue); color: white; font: inherit; font-weight: 600; cursor: pointer; }
+    :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { padding: 0.7rem; border: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    thead th, tbody th { background: #f1f5f9; }
+    td ul { padding-left: 1.1rem; }
+    .sample { display: inline-block; margin-top: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 4px; background: #fef3c7; color: #78350f; font-size: 0.8rem; font-weight: 600; }
+    .missing { color: var(--muted); font-style: italic; }
+    .note { margin-top: 1rem; color: var(--muted); font-size: 0.9rem; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 720px) {
+      main { padding: 1rem; }
+      .filters { grid-template-columns: 1fr; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      table, tbody, tr, th, td { display: block; }
+      tbody tr { margin-bottom: 1rem; }
+      td { border-top: none; }
+      td::before { content: attr(data-name); display: block; font-size: 0.85rem; font-weight: 600; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 12mm; }
+      body, .card { background: white; }
+      main, .card { padding: 0; }
+      .top-bar, .picker, .btn { display: none; }
+      tr { break-inside: avoid; }
+      thead th, tbody th, .sample { print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <a href="/" data-text="back"></a>
+    <label><span data-text="language"></span>
+      <select id="langSelect" class="lang-select">
+        <option value="English">English</option>
+        <option value="Marathi">Marathi (मराठी)</option>
+        <option value="Hindi">Hindi (हिंदी)</option>
+      </select>
+    </label>
+  </header>
+
+  <main>
+    <h1 data-text="title"></h1>
+    <p class="intro" data-text="intro"></p>
+
+    <section class="card picker" aria-labelledby="pickerTitle">
+      <h2 id="pickerTitle" data-text="choose"></h2>
+      <div class="filters">
+        <label><span data-text="constituency"></span>
+          <select id="constituencyFilter"></select>
+        </label>
+        <label><span data-text="search"></span>
+          <input type="search" id="searchFilter" autocomplete="off">
+        </label>
+      </div>
+      <div id="candidateList" class="candidate-list"></div>
+      <p id="listMessage" class="hint" role="status"></p>
+    </section>
+
+    <section id="result" class="card" aria-labelledby="resultTitle" hidden>
+      <div class="result-head">
+        <h2 id="resultTitle" data-text="comparison"></h2>
+        <button type="button" id="printButton" class="btn" data-text="savePdf"></button>
+      </div>
+      <table>
+        <thead><tr id="tableHead"></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <p class="note" data-text="note"></p>
+    </section>
+  </main>
+
+  <script>
+    const MAX_SELECTED = 4;
+
+    const TEXTS = {
+        English: {
+            back: "← Back to CivicMate", language: "Language", title: "Know Your Candidates",
+            intro: "Compare candidates side by side using public information.",
+            choose: "Choose 2 to 4 candidates", constituency: "Constituency", allConstituencies: "All constituencies",
+            search: "Search by name or party", comparison: "Comparison", savePdf: "Print or save as PDF",
+            loading: "Loading candidates...", loadError: "The candidates could not be loaded. Please try again later.",
+            none: "No candidates have been added yet.", noMatch: "No candidates match your search.",
+            missing: "Not available", noneDeclared: "None declared", sample: "Sample data, not a real candidate",
+            detail: "Detail", party: "Party", category: "Post", age: "Age", education: "Education", profession: "Profession",
+            previous_offices: "Previous public offices", assets: "Declared assets", liabilities: "Declared liabilities",
+            criminal_cases: "Declared criminal cases", manifesto: "Manifesto highlights", contact: "Contact",
+            summary: "Summary", source: "Source", checked: "checked on",
+            note: "Candidates are listed in alphabetical order. A declared case is not a conviction. \"Not available\" means the value is not in our data. Please check the source before you rely on it."
+        },
+        Marathi: {
+            back: "← CivicMate वर परत", language: "भाषा", title: "तुमचे उमेदवार जाणून घ्या",
+            intro: "सार्वजनिक माहितीच्या आधारे उमेदवारांची शेजारी शेजारी तुलना करा.",
+            choose: "2 ते 4 उमेदवार निवडा", constituency: "मतदारसंघ", allConstituencies: "सर्व मतदारसंघ",
+            search: "नाव किंवा पक्षानुसार शोधा", comparison: "तुलना", savePdf: "प्रिंट करा किंवा PDF जतन करा",
+            loading: "उमेदवार लोड होत आहेत...", loadError: "उमेदवार लोड करता आले नाहीत. कृपया नंतर पुन्हा प्रयत्न करा.",
+            none: "अद्याप उमेदवार जोडलेले नाहीत.", noMatch: "तुमच्या शोधाशी जुळणारे उमेदवार नाहीत.",
+            missing: "उपलब्ध नाही", noneDeclared: "काहीही घोषित नाही", sample: "नमुना माहिती, खरा उमेदवार नाही",
+            detail: "तपशील", party: "पक्ष", category: "पद", age: "वय", education: "शिक्षण", profession: "व्यवसाय",
+            previous_offices: "यापूर्वीची सार्वजनिक पदे", assets: "घोषित मालमत्ता", liabilities: "घोषित दायित्वे",
+            criminal_cases: "घोषित फौजदारी खटले", manifesto: "जाहीरनाम्यातील मुद्दे", contact: "संपर्क",
+            summary: "सारांश", source: "स्रोत", checked: "तपासणी दिनांक",
+            note: "उमेदवार वर्णक्रमानुसार दिले आहेत. घोषित खटला म्हणजे दोषसिद्धी नव्हे. \"उपलब्ध नाही\" म्हणजे ती माहिती आमच्याकडे नाही. कृपया वापरण्यापूर्वी स्रोत तपासा."
+        },
+        Hindi: {
+            back: "← CivicMate पर वापस", language: "भाषा", title: "अपने उम्मीदवारों को जानें",
+            intro: "सार्वजनिक जानकारी के आधार पर उम्मीदवारों की साथ-साथ तुलना करें.",
+            choose: "2 से 4 उम्मीदवार चुनें", constituency: "निर्वाचन क्षेत्र", allConstituencies: "सभी निर्वाचन क्षेत्र",
+            search: "नाम या पार्टी से खोजें", comparison: "तुलना", savePdf: "प्रिंट करें या PDF सहेजें",
+            loading: "उम्मीदवार लोड हो रहे हैं...", loadError: "उम्मीदवार लोड नहीं हो सके. कृपया बाद में फिर कोशिश करें.",
+            none: "अभी तक कोई उम्मीदवार नहीं जोड़ा गया है.", noMatch: "आपकी खोज से कोई उम्मीदवार मेल नहीं खाता.",
+            missing: "उपलब्ध नहीं", noneDeclared: "कुछ घोषित नहीं", sample: "नमूना जानकारी, असली उम्मीदवार नहीं",
+            detail: "विवरण", party: "पार्टी", category: "पद", age: "आयु", education: "शिक्षा", profession: "पेशा",
+            previous_offices: "पिछले सार्वजनिक पद", assets: "घोषित संपत्ति", liabilities: "घोषित देनदारियां",
+            criminal_cases: "घोषित आपराधिक मामले", manifesto: "घोषणापत्र के मुख्य बिंदु", contact: "संपर्क",
+            summary: "सारांश", source: "स्रोत", checked: "जांच की तारीख",
+            note: "उम्मीदवार वर्णक्रम में दिए गए हैं. घोषित मामला दोषसिद्धि नहीं है. \"उपलब्ध नहीं\" का मतलब है कि यह जानकारी हमारे पास नहीं है. भरोसा करने से पहले कृपया स्रोत देखें."
+        }
+    };
+
+    const ROWS = ["party", "constituency", "category", "age", "education", "profession", "previous_offices",
+        "assets", "liabilities", "criminal_cases", "manifesto", "contact", "summary", "source"];
+
+    const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+    const byId = (id) => document.getElementById(id);
+    const selected = new Set();
+    let candidates = [];
+    let texts = TEXTS.English;
+    let state = "loading";
+
+    function element(tag, text, className) {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+    }
+
+    function visibleCandidates() {
+        const place = byId("constituencyFilter").value;
+        const query = byId("searchFilter").value.trim().toLowerCase();
+        return candidates.filter((item) =>
+            (!place || item.constituency === place) && `${item.name} ${item.party}`.toLowerCase().includes(query));
+    }
+
+    function renderConstituencies() {
+        const filter = byId("constituencyFilter");
+        const current = filter.value;
+        const places = [...new Set(candidates.map((item) => item.constituency))].sort((a, b) => a.localeCompare(b));
+        filter.replaceChildren(new Option(texts.allConstituencies, ""), ...places.map((place) => new Option(place, place)));
+        filter.value = current;
+    }
+
+    function renderList() {
+        const visible = visibleCandidates();
+        byId("candidateList").replaceChildren(...visible.map((item) => {
+            const label = element("label", undefined, "candidate-option");
+            const input = element("input");
+            input.type = "checkbox";
+            input.value = item.id;
+            input.checked = selected.has(item.id);
+            input.disabled = !input.checked && selected.size >= MAX_SELECTED;
+            const text = element("span");
+            text.append(element("strong", item.name), element("small", `${item.party} · ${item.category} · ${item.constituency}`));
+            if (item.is_sample) text.append(element("span", texts.sample, "sample"));
+            label.append(input, text);
+            return label;
+        }));
+        let message = "";
+        if (state !== "ready") message = texts[state];
+        else if (!candidates.length) message = texts.none;
+        else if (!visible.length) message = texts.noMatch;
+        byId("listMessage").textContent = message;
+    }
+
+    function cellContent(item, row) {
+        const value = item[row];
+        if (row === "source") {
+            if (item.is_sample) return element("span", texts.sample);
+            const box = element("span");
+            const link = element("a", new URL(item.source_url).hostname);
+            link.href = item.source_url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            box.append(link, ` (${texts.checked} ${item.verified_on})`);
+            return box;
+        }
+        // Zero and an empty list are real answers. Only a missing value is "not available".
+        if (value === null || value === undefined) return element("span", texts.missing, "missing");
+        if (Array.isArray(value)) {
+            if (!value.length) return element("span", texts.noneDeclared);
+            const list = element("ul");
+            list.append(...value.map((entry) => element("li", entry)));
+            return list;
+        }
+        return element("span", row === "assets" || row === "liabilities" ? rupees.format(value) : String(value));
+    }
+
+    function renderTable() {
+        // The order follows the list, not the order of the clicks.
+        const chosen = candidates.filter((item) => selected.has(item.id));
+        byId("result").hidden = chosen.length < 2;
+        if (chosen.length < 2) return;
+
+        const corner = element("th", texts.detail);
+        corner.scope = "col";
+        byId("tableHead").replaceChildren(corner, ...chosen.map((item) => {
+            const head = element("th", item.name);
+            head.scope = "col";
+            return head;
+        }));
+        byId("tableBody").replaceChildren(...ROWS.map((row) => {
+            const line = element("tr");
+            const head = element("th", texts[row]);
+            head.scope = "row";
+            line.append(head, ...chosen.map((item) => {
+                const cell = element("td");
+                cell.dataset.name = item.name;
+                cell.append(cellContent(item, row));
+                return cell;
+            }));
+            return line;
+        }));
+    }
+
+    function setLanguage(language) {
+        texts = TEXTS[language] || TEXTS.English;
+        document.documentElement.lang = { Marathi: "mr", Hindi: "hi" }[language] || "en";
+        document.querySelectorAll("[data-text]").forEach((node) => { node.textContent = texts[node.dataset.text]; });
+        renderConstituencies();
+        renderList();
+        renderTable();
+    }
+
+    async function loadCandidates() {
+        try {
+            const response = await fetch("/api/candidate-profiles");
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            candidates = (await response.json()).candidates;
+            state = "ready";
+        } catch (error) {
+            state = "loadError";
+        }
+        renderConstituencies();
+        renderList();
+    }
+
+    byId("candidateList").addEventListener("change", (event) => {
+        const id = Number(event.target.value);
+        if (event.target.checked) selected.add(id);
+        else selected.delete(id);
+        // Only the state of the boxes changes, so the keyboard focus stays where it is.
+        byId("candidateList").querySelectorAll("input").forEach((input) => {
+            input.disabled = !input.checked && selected.size >= MAX_SELECTED;
+        });
+        renderTable();
+    });
+    byId("constituencyFilter").addEventListener("change", (event) => {
+        candidates.forEach((item) => {
+            if (event.target.value && item.constituency !== event.target.value) selected.delete(item.id);
+        });
+        renderList();
+        renderTable();
+    });
+    byId("searchFilter").addEventListener("input", renderList);
+    byId("printButton").addEventListener("click", () => window.print());
+    byId("langSelect").addEventListener("change", (event) => {
+        localStorage.setItem("selectedLang", event.target.value);
+        setLanguage(event.target.value);
+    });
+
+    const savedLanguage = TEXTS[localStorage.getItem("selectedLang")] ? localStorage.getItem("selectedLang") : "English";
+    byId("langSelect").value = savedLanguage;
+    setLanguage(savedLanguage);
+    loadCandidates();
+  </script>
+</body>
+</html>
