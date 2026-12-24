@@ -1,0 +1,43 @@
+[
+  {
+    "name": "Rajesh Patil",
+    "party": "Progressive Democratic Party",
+    "category": "Mayor",
+    "constituency": "Sample City",
+    "is_sample": true,
+    "age": 52,
+    "education": "B.A. (Economics)",
+    "profession": "Farmer",
+    "previous_offices": ["Ward councillor, 2012-2017"],
+    "assets": 8500000,
+    "liabilities": 1200000,
+    "criminal_cases": 0,
+    "manifesto": ["Repair the old water pipes", "More buses in the evening"]
+  },
+  {
+    "name": "Anita Sharma",
+    "party": "Civic Alliance",
+    "category": "Mayor",
+    "constituency": "Sample City",
+    "is_sample": true,
+    "age": 45,
+    "education": "M.Sc. (Environmental Science)",
+    "profession": "Teacher",
+    "previous_offices": [],
+    "assets": 6200000,
+    "liabilities": 0,
+    "criminal_cases": 0,
+    "manifesto": ["Waste sorting in every ward", "Longer library hours"]
+  },
+  {
+    "name": "Sanjay Deshmukh",
+    "party": "Independent Reformers",
+    "category": "Mayor",
+    "constituency": "Sample City",
+    "is_sample": true,
+    "age": 39,
+    "profession": "Shop owner",
+    "previous_offices": [],
+    "manifesto": ["Publish the city budget every month"]
+  }
+]
