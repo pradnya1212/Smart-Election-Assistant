@@ -77,6 +77,8 @@
             font-weight: 500;
         }
 
+        a.menu-item { text-decoration: none; }
+
         .menu-item:hover {
             background: rgba(255, 255, 255, 0.05);
             color: white;
@@ -553,6 +555,9 @@
              <div class="menu-item" onclick="showView('feedback')">
                 <span>💬</span> <span class="nav-txt-feed">Feedback</span>
             </div>
+            <a class="menu-item" href="/compare">
+                <span>⚖️</span> <span class="nav-txt-compare">Know Your Candidates</span>
+            </a>
          </div>
         <div class="sidebar-footer">
             <div class="sidebar-title">LANGUAGE</div>
@@ -1231,7 +1236,7 @@
         // Dynamic Language Translator System (English / Marathi / Hindi)
         const i18n = {
             English: {
-                navHome: "Home", navCat: "Category List", navVote: "Voting List", navAi: "AI Assistant", navEdu: "Education Center", navAdmin: "Admin Results",
+                navHome: "Home", navCat: "Category List", navVote: "Voting List", navCompare: "Know Your Candidates", navAi: "AI Assistant", navEdu: "Education Center", navAdmin: "Admin Results",
                 welcome: "Welcome, pradnya 👋", homeCardTitle: "🏠 Home", homeCardSub: "Live election overview", statusTitle: "Status Check", eligibleMsg: "Eligible to Vote",
                 checklistTitle: "Voter Checklist", catFormTitle: "Category Form", catNameLabel: "Category Name", electionTitle: "Student Election", electionSub: "Official Polling List",
                 eduHeading: "Election Process Education 📚", eduSub: "Learn the step-by-step journey of a democratic election in an interactive way.",
@@ -1242,7 +1247,7 @@
                 resourcesTitle: "Quick Resources"
             },
             Marathi: {
-                navHome: "मुख्यपृष्ठ", navCat: "श्रेणी यादी", navVote: "मतदानाची यादी", navAi: "एआय सहाय्यक", navEdu: "शिक्षण केंद्र", navAdmin: "प्रशासन निकाल",
+                navHome: "मुख्यपृष्ठ", navCat: "श्रेणी यादी", navVote: "मतदानाची यादी", navCompare: "तुमचे उमेदवार जाणून घ्या", navAi: "एआय सहाय्यक", navEdu: "शिक्षण केंद्र", navAdmin: "प्रशासन निकाल",
                 welcome: "स्वागत आहे, प्रज्ञा 👋", homeCardTitle: "🏠 मुख्यपृष्ठ", homeCardSub: "थेट निवडणूक आढावा", statusTitle: "पात्रता तपासणी", eligibleMsg: "मतदानासाठी पात्र",
                 checklistTitle: "मतदार चेकलिस्ट", catFormTitle: "श्रेणी अर्ज", catNameLabel: "श्रेणीचे नाव", electionTitle: "विद्यार्थी निवडणूक", electionSub: "अधिकृत मतदान यादी",
                 eduHeading: "निवडणूक प्रक्रिया शिक्षण 📚", eduSub: "लोकशाही निवडणुकीचा टप्पा-बाय-टप्पा प्रवास संवादात्मक पद्धतीने शिका.",
@@ -1253,7 +1258,7 @@
                 resourcesTitle: "त्वरीत संसाधने"
             },
             Hindi: {
-                navHome: "होम", navCat: "श्रेणी सूची", navVote: "मतदान सूची", navAi: "एआई सहायक", navEdu: "शिक्षा केंद्र", navAdmin: "प्रशासन परिणाम",
+                navHome: "होम", navCat: "श्रेणी सूची", navVote: "मतदान सूची", navCompare: "अपने उम्मीदवारों को जानें", navAi: "एआई सहायक", navEdu: "शिक्षा केंद्र", navAdmin: "प्रशासन परिणाम",
                 welcome: "स्वागत है, प्रज्ञा 👋", homeCardTitle: "🏠 होम", homeCardSub: "लाइव चुनाव अवलोकन", statusTitle: "पात्रता स्थिति", eligibleMsg: "मतदान के लिए योग्य",
                 checklistTitle: "मतदाता चेकलिस्ट", catFormTitle: "श्रेणी फॉर्म", catNameLabel: "श्रेणी नाम", electionTitle: "छात्र चुनाव", electionSub: "आधिकारिक मतदान सूची",
                 eduHeading: "चुनाव प्रक्रिया शिक्षा 📚", eduSub: "एक लोकतांत्रिक चुनाव की चरण दर चरण यात्रा को इंटरैक्टिव तरीके से सीखें।",
@@ -1272,6 +1277,7 @@
             document.querySelector(".nav-txt-home").textContent = dict.navHome;
             document.querySelector(".nav-txt-cat").textContent = dict.navCat;
             document.querySelector(".nav-txt-vote").textContent = dict.navVote;
+            document.querySelector(".nav-txt-compare").textContent = dict.navCompare;
             document.querySelector(".nav-txt-ai").textContent = dict.navAi;
             document.querySelector(".nav-txt-edu").textContent = dict.navEdu;
             document.querySelector(".nav-txt-admin").textContent = dict.navAdmin;
