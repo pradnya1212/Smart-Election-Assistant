@@ -55,6 +55,49 @@ class Candidate(db.Model):
             "votes_count": self.votes_count
         }
 
+class CandidateProfile(db.Model):
+    """Public information about a candidate. None means that a value is not known."""
+    __tablename__ = 'candidate_profiles'
+
+    id = db.Column(db.Integer, primary_key=True)
+    candidate_id = db.Column(db.Integer, db.ForeignKey('candidates.id'), unique=True, nullable=False)
+    constituency = db.Column(db.String(120), nullable=False)
+    age = db.Column(db.Integer)
+    education = db.Column(db.String(200))
+    profession = db.Column(db.String(200))
+    previous_offices = db.Column(db.JSON(none_as_null=True))
+    assets = db.Column(db.BigInteger)
+    liabilities = db.Column(db.BigInteger)
+    criminal_cases = db.Column(db.Integer)
+    manifesto = db.Column(db.JSON(none_as_null=True))
+    contact = db.Column(db.String(200))
+    source_url = db.Column(db.String(500))
+    verified_on = db.Column(db.Date)
+    is_sample = db.Column(db.Boolean, default=False, nullable=False)
+
+    candidate = db.relationship('Candidate')
+
+    def to_dict(self):
+        return {
+            "id": self.candidate_id,
+            "name": self.candidate.name,
+            "party": self.candidate.party,
+            "category": self.candidate.category,
+            "constituency": self.constituency,
+            "age": self.age,
+            "education": self.education,
+            "profession": self.profession,
+            "previous_offices": self.previous_offices,
+            "assets": self.assets,
+            "liabilities": self.liabilities,
+            "criminal_cases": self.criminal_cases,
+            "manifesto": self.manifesto,
+            "contact": self.contact,
+            "source_url": self.source_url,
+            "verified_on": self.verified_on.isoformat() if self.verified_on else None,
+            "is_sample": self.is_sample
+        }
+
 class Vote(db.Model):
     __tablename__ = 'votes'
     
